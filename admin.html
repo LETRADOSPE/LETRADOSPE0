@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel de Administración</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <div class="login-container" id="login">
+        <h2>Acceso al Panel</h2>
+        <input type="text" id="username" placeholder="Usuario">
+        <input type="password" id="password" placeholder="Contraseña">
+        <button onclick="login()">Ingresar</button>
+        <p id="error" class="error"></p>
+    </div>
+
+    <div id="panel" class="hidden">
+        <h2>Lista de Registros</h2>
+        <table id="registros">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>DNI</th>
+                    <th>Código</th>
+                    <th>Fecha/Hora</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+        <button onclick="logout()">Cerrar sesión</button>
+    </div>
+
+    <!-- Convertir este script en módulo para importar Firebase.  Se incluyen las
+         funciones de inicio de sesión y de carga de registros que ahora leen
+         directamente desde la colección "registro1" de Firestore.  -->
+    <script type="module">
+        import {
+            initializeApp
+        } from 'https://www.gstatic.com/firebasejs/9.5.0/firebase-app.js';
+        import {
+            getFirestore,
+            collection,
+            getDocs
+        } from 'https://www.gstatic.com/firebasejs/9.5.0/firebase-firestore.js';
+
+        // Configuración de Firebase (debe coincidir con la de la página de ingreso)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAtarzM9DLFtVdCB-dnpW1Oxaa6yKXLcAQ",
+            authDomain: "letradospe1.firebaseapp.com",
+            projectId: "letradospe1",
+            storageBucket: "letradospe1.firebasestorage.app",
+            messagingSenderId: "70262359669",
+            appId: "1:70262359669:web:0d606c1c485037e2e5da3c",
+            measurementId: "G-2PCVKPC8M4"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Función de inicio de sesión simple.  Si las credenciales son
+        // correctas, se muestra el panel y se cargan los registros.  De
+        // lo contrario, se muestra un mensaje de error.
+        function login() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            if (user === 'admin' && pass === 'Letrados@2025') {
+                document.getElementById('login').classList.add('hidden');
+                document.getElementById('panel').classList.remove('hidden');
+                cargarRegistros();
+            } else {
+                document.getElementById('error').innerText = '❌ Usuario o contraseña incorrectos.';
+            }
+        }
+
+        // Permite cerrar la sesión ocultando el panel y mostrando el formulario de acceso.
+        function logout() {
+            document.getElementById('panel').classList.add('hidden');
+            document.getElementById('login').classList.remove('hidden');
+        }
+
+        // Consulta todos los documentos de la colección "registro1" y los
+        // muestra en la tabla.  Cada documento contendrá los campos
+        // nombre, dni, codigo y fecha (marco temporal en milisegundos).
+        async function cargarRegistros() {
+            try {
+                const querySnapshot = await getDocs(collection(db, 'registro1'));
+                const tbody = document.querySelector('#registros tbody');
+                tbody.innerHTML = '';
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    // Formatear la fecha y hora a una representación local legible
+                    const fecha = new Date(data.fecha || Date.now()).toLocaleString();
+                    const fila = `<tr><td>${data.nombre}</td><td>${data.dni}</td><td>${data.codigo}</td><td>${fecha}</td></tr>`;
+                    tbody.innerHTML += fila;
+                });
+                if (querySnapshot.size === 0) {
+                    tbody.innerHTML = "<tr><td colspan='4'>No hay registros</td></tr>";
+                }
+            } catch (err) {
+                console.error('Error al cargar registros', err);
+                const tbody = document.querySelector('#registros tbody');
+                tbody.innerHTML = "<tr><td colspan='4'>Error al cargar registros</td></tr>";
+            }
+        }
+
+        // Exponer funciones al ámbito global para que los botones puedan
+        // invocarlas.  Sin esta asignación, las funciones serían locales al
+        // módulo y no accesibles desde el HTML.
+        window.login = login;
+        window.logout = logout;
+    </script>
+</body>
+</html>
